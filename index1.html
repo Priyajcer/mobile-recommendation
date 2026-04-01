@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Mobile Buying Recommendation System</title>
+  <link href__="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d0d;
+      --card: #131313;
+      --card2: #1a1a1a;
+      --border: #222222;
+      --primary: #8b1a2e;
+      --primary-light: #b02038;
+      --primary-glow: rgba(139, 26, 46, 0.35);
+      --primary-subtle: rgba(139, 26, 46, 0.12);
+      --text: #f0f0f0;
+      --text-muted: #7a7a7a;
+      --text-dim: #444;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Ambient background ── */
+    .ambient {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    }
+    .ambient::before {
+      content: '';
+      position: absolute;
+      top: -100px; left: 50%; transform: translateX(-50%);
+      width: 800px; height: 400px;
+      background: radial-gradient(ellipse, rgba(139,26,46,0.07) 0%, transparent 70%);
+      border-radius: 50%;
+    }
+    .ambient::after {
+      content: '';
+      position: absolute;
+      bottom: -100px; right: -100px;
+      width: 500px; height: 500px;
+      background: radial-gradient(ellipse, rgba(139,26,46,0.04) 0%, transparent 70%);
+      border-radius: 50%;
+    }
+
+    /* ── Layout ── */
+    .wrapper {
+      position: relative; z-index: 1;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 48px 20px 40px;
+    }
+
+    /* ── Header ── */
+    .header { text-align: center; margin-bottom: 40px; animation: fadeDown 0.6s ease both; }
+
+    .header-icon {
+      width: 64px; height: 64px;
+      margin: 0 auto 24px;
+      background: var(--primary-subtle);
+      border: 1px solid rgba(139,26,46,0.3);
+      border-radius: 18px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 20px var(--primary-glow);
+    }
+    .header-icon svg { width: 30px; height: 30px; stroke: var(--primary-light); fill: none; stroke-width: 1.8; }
+
+    .header h1 {
+      font-size: clamp(28px, 5vw, 44px);
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      line-height: 1.15;
+      margin-bottom: 12px;
+      text-shadow: 0 0 30px rgba(139,26,46,0.4);
+    }
+    .header p {
+      color: var(--text-muted);
+      font-size: 15px;
+      font-weight: 300;
+      max-width: 440px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    /* ── Main card ── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px 28px;
+      box-shadow: 0 0 15px rgba(139,26,46,0.08), 0 0 40px rgba(139,26,46,0.04);
+      animation: fadeUp 0.6s 0.15s ease both;
+    }
+
+    /* ── Preference Group ── */
+    .pref-group { margin-bottom: 24px; }
+    .pref-group:last-of-type { margin-bottom: 0; }
+
+    .pref-label {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 13px; font-weight: 600;
+      color: rgba(240,240,240,0.75);
+      margin-bottom: 10px;
+      letter-spacing: 0.3px;
+    }
+    .pref-label svg {
+      width: 15px; height: 15px;
+      stroke: var(--primary-light); fill: none; stroke-width: 1.8; flex-shrink: 0;
+    }
+
+    .options {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .options.cols-2 { grid-template-columns: repeat(2, 1fr); }
+    .options.cols-5 { grid-template-columns: repeat(3, 1fr); }
+
+    .opt-btn {
+      padding: 10px 8px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: rgba(255,255,255,0.03);
+      color: var(--text-muted);
+      font-family: 'Poppins', sans-serif;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      text-align: center;
+      line-height: 1.3;
+    }
+    .opt-btn:hover {
+      border-color: rgba(139,26,46,0.4);
+      color: var(--text);
+      background: rgba(139,26,46,0.06);
+    }
+    .opt-btn.active {
+      background: rgba(139,26,46,0.15);
+      border-color: rgba(139,26,46,0.55);
+      color: #e06070;
+      box-shadow: 0 0 12px rgba(139,26,46,0.2);
+    }
+
+    /* ── Divider ── */
+    .divider {
+      height: 1px;
+      background: linear-gradient(to right, transparent, var(--border), transparent);
+      margin: 24px 0;
+    }
+
+    /* ── CTA Button ── */
+    .cta-btn {
+      width: 100%;
+      height: 54px;
+      margin-top: 28px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+      color: #fff;
+      font-family: 'Poppins', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      transition: all 0.3s ease;
+      position: relative; overflow: hidden;
+    }
+    .cta-btn::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: rgba(255,255,255,0.08);
+      opacity: 0; transition: opacity 0.3s;
+    }
+    .cta-btn:hover::before { opacity: 1; }
+    .cta-btn:hover {
+      box-shadow: 0 0 30px rgba(139,26,46,0.55), 0 0 60px rgba(139,26,46,0.2);
+      transform: translateY(-1px);
+    }
+    .cta-btn:active { transform: translateY(0); }
+    .cta-btn:disabled {
+      opacity: 0.4; cursor: not-allowed;
+      box-shadow: none; transform: none;
+    }
+    .cta-btn svg { width: 18px; height: 18px; stroke: #fff; fill: none; stroke-width: 2; }
+
+    /* ── Spinner ── */
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    /* ── Recommendation Card ── */
+    .rec-card {
+      margin-top: 28px;
+      border: 1px solid rgba(139,26,46,0.35);
+      border-radius: 20px;
+      background: linear-gradient(135deg, var(--card) 0%, rgba(139,26,46,0.05) 100%);
+      padding: 28px;
+      box-shadow: 0 0 20px rgba(139,26,46,0.12), 0 0 50px rgba(139,26,46,0.05);
+      animation: fadeUp 0.55s ease both;
+      display: none;
+    }
+    .rec-card.visible { display: block; }
+
+    .rec-header {
+      display: flex; align-items: flex-start; gap: 16px; margin-bottom: 22px;
+    }
+    .rec-icon {
+      width: 56px; height: 56px; flex-shrink: 0;
+      background: rgba(139,26,46,0.15);
+      border: 1px solid rgba(139,26,46,0.3);
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px;
+    }
+    .rec-title { font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+    .rec-subtitle { color: var(--text-muted); font-size: 13.5px; line-height: 1.6; font-weight: 300; }
+
+    /* ── Features Grid ── */
+    .features-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 22px;
+    }
+    @media(min-width: 520px) { .features-grid { grid-template-columns: repeat(4, 1fr); } }
+
+    .feature-chip {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 10px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      animation: fadeUp 0.4s ease both;
+    }
+    .feature-chip svg {
+      width: 14px; height: 14px;
+      stroke: var(--primary-light); fill: none; stroke-width: 1.8;
+      display: block; margin-bottom: 6px;
+    }
+
+    /* ── Phone Models ── */
+    .models-title {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 13px; font-weight: 600; color: rgba(240,240,240,0.7);
+      margin-bottom: 10px;
+    }
+    .models-title svg {
+      width: 14px; height: 14px;
+      stroke: var(--primary-light); fill: none; stroke-width: 1.8;
+    }
+    .model-row {
+      display: flex; align-items: center; gap: 12px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 8px;
+      animation: fadeLeft 0.4s ease both;
+    }
+    .model-row:last-child { margin-bottom: 0; }
+    .model-row svg {
+      width: 15px; height: 15px;
+      stroke: var(--primary-light); fill: none; stroke-width: 1.8; flex-shrink: 0;
+    }
+    .model-name { font-size: 13px; font-weight: 600; flex: 1; }
+    .model-price { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+
+    /* ── Shop Buttons ── */
+    .shop-section { margin-top: 20px; }
+    .shop-label {
+      text-align: center;
+      font-size: 12px; color: var(--text-muted);
+      margin-bottom: 12px; font-weight: 500; letter-spacing: 0.3px;
+    }
+    .shop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .shop-btn {
+      height: 48px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(255,255,255,0.03);
+      color: var(--text);
+      font-family: 'Poppins', sans-serif;
+      font-size: 13px; font-weight: 500;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: all 0.25s ease;
+      text-decoration: none;
+    }
+    .shop-btn svg { width: 15px; height: 15px; stroke: var(--primary-light); fill: none; stroke-width: 1.8; }
+    .shop-btn:hover {
+      border-color: rgba(139,26,46,0.4);
+      background: rgba(139,26,46,0.08);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 15px rgba(139,26,46,0.15);
+    }
+
+    /* ── Footer ── */
+    .footer {
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-top: 32px;
+      animation: fadeUp 0.6s 0.5s ease both;
+    }
+
+    /* ── Animations ── */
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeLeft {
+      from { opacity: 0; transform: translateX(-12px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* ── Responsive ── */
+    @media(max-width: 480px) {
+      .card { padding: 24px 18px; }
+      .options { grid-template-columns: repeat(2, 1fr); }
+      .rec-card { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="ambient"></div>
+
+<div class="wrapper">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-icon">
+      <svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+    </div>
+    <h1>Find Your Perfect Smartphone</h1>
+    <p>Get personalized mobile recommendations based on your needs</p>
+  </div>
+
+  <!-- Main Form Card -->
+  <div class="card">
+
+    <!-- Budget -->
+    <div class="pref-group" id="group-budget">
+      <div class="pref-label">
+        <svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-4 0v2"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg>
+        Budget
+      </div>
+      <div class="options" data-key="budget">
+        <button class="opt-btn" data-value="under_10k">Under ₹10K</button>
+        <button class="opt-btn" data-value="10k_20k">₹10K – ₹20K</button>
+        <button class="opt-btn" data-value="20k_30k">₹20K – ₹30K</button>
+        <button class="opt-btn" data-value="30k_40k">₹30K – ₹40K</button>
+        <button class="opt-btn" data-value="40k_50k">₹40K – ₹50K</button>
+        <button class="opt-btn" data-value="above_50k">Above ₹50K</button>
+      </div>
+    </div>
+    <div class="divider"></div>
+
+    <!-- Camera -->
+    <div class="pref-group">
+      <div class="pref-label">
+        <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        Camera Preference
+      </div>
+      <div class="options" data-key="camera">
+        <button class="opt-btn" data-value="normal">Normal</button>
+        <button class="opt-btn" data-value="good">Good</button>
+        <button class="opt-btn" data-value="best">Best</button>
+      </div>
+    </div>
+    <div class="divider"></div>
+
+    <!-- Storage -->
+    <div class="pref-group">
+      <div class="pref-label">
+        <svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+        Storage
+      </div>
+      <div class="options cols-5" data-key="storage">
+        <button class="opt-btn" data-value="64gb">64 GB</button>
+        <button class="opt-btn" data-value="128gb">128 GB</button>
+        <button class="opt-btn" data-value="256gb">256 GB</button>
+        <button class="opt-btn" data-value="512gb">512 GB</button>
+        <button class="opt-btn" data-value="1tb">1 TB</button>
+      </div>
+    </div>
+    <div class="divider"></div>
+
+    <!-- Usage -->
+    <div class="pref-group">
+      <div class="pref-label">
+        <svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M12 12h.01"/><path d="M7 12h.01"/><path d="M17 12h.01"/></svg>
+        Usage Type
+      </div>
+      <div class="options" data-key="usage">
+        <button class="opt-btn" data-value="gaming">🎮 Gaming</button>
+        <button class="opt-btn" data-value="photography">📸 Photography</button>
+        <button class="opt-btn" data-value="business">💼 Business</button>
+        <button class="opt-btn" data-value="normal">📱 Normal</button>
+      </div>
+    </div>
+    <div class="divider"></div>
+
+    <!-- Battery -->
+    <div class="pref-group">
+      <div class="pref-label">
+        <svg viewBox="0 0 24 24"><rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2"/></svg>
+        Battery Preference
+      </div>
+      <div class="options cols-2" data-key="battery">
+        <button class="opt-btn" data-value="normal">Normal</button>
+        <button class="opt-btn" data-value="long">Long Battery</button>
+      </div>
+    </div>
+    <div class="divider"></div>
+
+    <!-- Screen -->
+    <div class="pref-group">
+      <div class="pref-label">
+        <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        Screen Size Preference
+      </div>
+      <div class="options" data-key="screen">
+        <button class="opt-btn" data-value="compact">Compact</button>
+        <button class="opt-btn" data-value="medium">Medium</button>
+        <button class="opt-btn" data-value="large">Large</button>
+      </div>
+    </div>
+
+    <!-- CTA -->
+    <button class="cta-btn" id="cta-btn" disabled onclick="getRecommendation()">
+      <span id="btn-text">Get Recommendation</span>
+      <svg id="btn-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      <div class="spinner" id="btn-spinner" style="display:none;"></div>
+    </button>
+  </div>
+
+  <!-- Recommendation Result -->
+  <div class="rec-card" id="rec-card">
+    <div class="rec-header">
+      <div class="rec-icon" id="rec-icon">📱</div>
+      <div>
+        <div class="rec-title" id="rec-title">—</div>
+        <div class="rec-subtitle" id="rec-subtitle">—</div>
+      </div>
+    </div>
+
+    <div class="features-grid" id="features-grid"></div>
+
+    <div class="models-title">
+      <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      Top Picks
+    </div>
+    <div id="models-list"></div>
+
+    <!-- Shop Buttons -->
+    <div class="shop-section">
+      <div class="shop-label">Shop the best deals</div>
+      <div class="shop-grid">
+        <a class="shop-btn" id="amazon-btn" href__="#" target="_blank">
+          <svg viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+          View on Amazon
+        </a>
+        <a class="shop-btn" id="flipkart-btn" href__="#" target="_blank">
+          <svg viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+          View on Flipkart
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">Powered by Logic &nbsp;·&nbsp; Recommendations based on your selected preferences</div>
+</div>
+
+<script>
+  // ── State ──────────────────────────────────────────────────────────
+  const selections = {
+    budget: null, camera: null, storage: null,
+    usage: null, battery: null, screen: null
+  };
+
+  // ── Option click handlers ──────────────────────────────────────────
+  document.querySelectorAll('.options').forEach(group => {
+    group.querySelectorAll('.opt-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        group.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selections[group.dataset.key] = btn.dataset.value;
+        checkAllSelected();
+      });
+    });
+  });
+
+  function checkAllSelected() {
+    const allDone = Object.values(selections).every(v => v !== null);
+    document.getElementById('cta-btn').disabled = !allDone;
+  }
+
+  // ── Recommendation Database ───────────────────────────────────────
+  const DB = {
+    gaming: {
+      under_10k:  { title: "Budget Gaming Phone 🎮", icon: "🎮", sub: "Great performance on a tight budget — smooth gaming with efficient processors and vibrant displays.", models: [{ name: "Poco M6 Pro 5G", price: "₹12,999" }, { name: "Redmi Note 13 5G", price: "₹14,999" }, { name: "Realme Narzo 70 Pro", price: "₹17,999" }] },
+      "10k_20k":  { title: "Gaming Phone 🎮",        icon: "🎮", sub: "A well-rounded gaming device with fast refresh rate display and a capable chipset for a mid-range budget.", models: [{ name: "iQOO Z9x 5G", price: "₹14,999" }, { name: "Poco X6 5G", price: "₹18,999" }, { name: "Realme GT 6T", price: "₹19,999" }] },
+      "20k_30k":  { title: "Performance Gaming Phone 🎮", icon: "🎮", sub: "Powerful processor, high refresh rate, and solid cooling for serious mobile gaming in this range.", models: [{ name: "iQOO Neo 9 Pro", price: "₹24,999" }, { name: "OnePlus Nord CE 4", price: "₹24,999" }, { name: "Samsung Galaxy A55", price: "₹26,999" }] },
+      "30k_40k":  { title: "Pro Gaming Phone 🎮",    icon: "🎮", sub: "Near flagship gaming with top-tier SoC, AMOLED 120Hz display, and immersive speaker setup.", models: [{ name: "Poco F6 Pro", price: "₹31,999" }, { name: "OnePlus 12R", price: "₹34,999" }, { name: "Motorola Edge 50 Pro", price: "₹29,999" }] },
+      "40k_50k":  { title: "Flagship Gaming Phone 🎮", icon: "🎮", sub: "Snapdragon flagship, vapor chamber cooling, ultra-fast display — a true gaming powerhouse.", models: [{ name: "iQOO 12", price: "₹42,999" }, { name: "OnePlus 12", price: "₹44,999" }, { name: "Samsung Galaxy S24", price: "₹49,999" }] },
+      above_50k:  { title: "Ultra Gaming Beast 🎮",  icon: "🎮", sub: "Uncompromising performance, RGB cooling systems, and elite-tier gaming features for power users.", models: [{ name: "ASUS ROG Phone 8 Pro", price: "₹74,999" }, { name: "RedMagic 9 Pro", price: "₹59,999" }, { name: "Samsung Galaxy S24 Ultra", price: "₹1,04,999" }] },
+    },
+    photography: {
+      under_10k:  { title: "Starter Camera Phone 📸", icon: "📸", sub: "Capable camera for everyday shots and social media, with decent low-light performance at budget pricing.", models: [{ name: "Redmi 13C 5G", price: "₹9,999" }, { name: "Lava Blaze Curve 5G", price: "₹10,999" }, { name: "Samsung Galaxy A15", price: "₹12,999" }] },
+      "10k_20k":  { title: "Camera Phone 📸",         icon: "📸", sub: "Multi-lens camera system with OIS and Night Mode — great shots in any lighting condition.", models: [{ name: "Samsung Galaxy A35", price: "₹19,999" }, { name: "Redmi Note 13 Pro", price: "₹17,999" }, { name: "Realme 12 Pro", price: "₹18,999" }] },
+      "20k_30k":  { title: "Pro Camera Phone 📸",     icon: "📸", sub: "Sony/Samsung sensor, 4K video, optical zoom — a smartphone that competes with dedicated cameras.", models: [{ name: "Samsung Galaxy A55", price: "₹26,999" }, { name: "Google Pixel 7a", price: "₹24,999" }, { name: "Vivo V30", price: "₹24,999" }] },
+      "30k_40k":  { title: "Flagship Camera Phone 📸",icon: "📸", sub: "Periscope zoom, Hasselblad/Leica tuning, and stunning portrait modes in a premium build.", models: [{ name: "Vivo V40 Pro", price: "₹34,999" }, { name: "OnePlus 12R Camera Edition", price: "₹34,999" }, { name: "Nothing Phone 2a Plus", price: "₹27,999" }] },
+      "40k_50k":  { title: "Ultra Camera Phone 📸",   icon: "📸", sub: "Variable aperture, pro video, 10x optical zoom — for creators who demand the best image quality.", models: [{ name: "Samsung Galaxy S24+", price: "₹49,999" }, { name: "Google Pixel 8", price: "₹44,999" }, { name: "Vivo X100 Pro", price: "₹58,999" }] },
+      above_50k:  { title: "Professional Camera Phone 📸", icon: "📸", sub: "1-inch sensors, Leica/Hasselblad optics, 8K video — rivaling dedicated mirrorless cameras.", models: [{ name: "Samsung Galaxy S24 Ultra", price: "₹1,04,999" }, { name: "iPhone 15 Pro Max", price: "₹1,34,900" }, { name: "Vivo X100 Ultra", price: "₹89,999" }] },
+    },
+    business: {
+      under_10k:  { title: "Budget Business Phone 💼", icon: "💼", sub: "Reliable performance, clean UI, and solid battery to keep you productive all day on a budget.", models: [{ name: "Samsung Galaxy A15", price: "₹12,999" }, { name: "Moto G64 5G", price: "₹13,999" }, { name: "Redmi Note 13 5G", price: "₹14,999" }] },
+      "10k_20k":  { title: "Business Phone 💼",        icon: "💼", sub: "Premium feel, fast performance, and clean Android experience — perfect for work on the go.", models: [{ name: "Samsung Galaxy A35", price: "₹19,999" }, { name: "Moto Edge 40 Neo", price: "₹17,999" }, { name: "Realme 12 Pro", price: "₹18,999" }] },
+      "20k_30k":  { title: "Pro Business Phone 💼",    icon: "💼", sub: "Enterprise-grade security, 5G, IP rating, and a top-notch display for professional productivity.", models: [{ name: "Samsung Galaxy A55", price: "₹26,999" }, { name: "Google Pixel 7a", price: "₹24,999" }, { name: "OnePlus Nord CE 4", price: "₹24,999" }] },
+      "30k_40k":  { title: "Executive Phone 💼",       icon: "💼", sub: "Slim design, premium materials, DeX/console mode, and stellar security — a true executive device.", models: [{ name: "Samsung Galaxy S23 FE", price: "₹34,999" }, { name: "OnePlus 12R", price: "₹34,999" }, { name: "Motorola Edge 50 Pro", price: "₹29,999" }] },
+      "40k_50k":  { title: "Premium Business Phone 💼", icon: "💼", sub: "Flagship security chip, 5G + Wi-Fi 7, ultra-bright display, and longest software support.", models: [{ name: "Samsung Galaxy S24", price: "₹49,999" }, { name: "Google Pixel 8", price: "₹44,999" }, { name: "iPhone 15", price: "₹44,900" }] },
+      above_50k:  { title: "Elite Business Phone 💼",  icon: "💼", sub: "Titanium build, Satellite SOS, advanced biometrics, and productivity features that redefine mobile work.", models: [{ name: "iPhone 15 Pro", price: "₹1,04,900" }, { name: "Samsung Galaxy S24 Ultra", price: "₹1,04,999" }, { name: "Google Pixel 9 Pro", price: "₹89,999" }] },
+    },
+    normal: {
+      under_10k:  { title: "Daily Driver 📱",         icon: "📱", sub: "Perfect for calls, messaging, social media, and everyday tasks without breaking the bank.", models: [{ name: "Redmi 13C 5G", price: "₹9,999" }, { name: "Samsung Galaxy A15", price: "₹12,999" }, { name: "Moto G35 5G", price: "₹10,999" }] },
+      "10k_20k":  { title: "Balanced Everyday Phone 📱", icon: "📱", sub: "A great all-rounder with smooth performance, good display, and reliable battery life.", models: [{ name: "Redmi Note 13 Pro", price: "₹17,999" }, { name: "Realme Narzo 70 Pro", price: "₹17,999" }, { name: "Moto G84 5G", price: "₹15,999" }] },
+      "20k_30k":  { title: "Flagship-Like Everyday Phone 📱", icon: "📱", sub: "Premium display, smooth chip, and great software — all the flagship feel at a mid-range price.", models: [{ name: "Samsung Galaxy A55", price: "₹26,999" }, { name: "Nothing Phone 2a", price: "₹23,999" }, { name: "OnePlus Nord CE 4", price: "₹24,999" }] },
+      "30k_40k":  { title: "Premium Daily Phone 📱",  icon: "📱", sub: "Top build quality, bright AMOLED display, and superb performance for everyday power users.", models: [{ name: "OnePlus 12R", price: "₹34,999" }, { name: "Motorola Edge 50 Pro", price: "₹29,999" }, { name: "Samsung Galaxy S23 FE", price: "₹34,999" }] },
+      "40k_50k":  { title: "Flagship Everyday Phone 📱", icon: "📱", sub: "A true flagship experience — buttery smooth, stunning display, great cameras, and long support.", models: [{ name: "Samsung Galaxy S24", price: "₹49,999" }, { name: "OnePlus 12", price: "₹44,999" }, { name: "Google Pixel 8", price: "₹44,999" }] },
+      above_50k:  { title: "Ultra Premium Phone 📱",  icon: "📱", sub: "The best of the best — unmatched build, cutting-edge features, and multi-year software updates.", models: [{ name: "iPhone 15 Pro Max", price: "₹1,34,900" }, { name: "Samsung Galaxy S24 Ultra", price: "₹1,04,999" }, { name: "Google Pixel 9 Pro XL", price: "₹1,09,999" }] },
+    }
+  };
+
+  const FEATURES_MAP = {
+    gaming: ["High-Refresh 144Hz", "Active Cooling", "Large Battery", "Snapdragon SoC"],
+    photography: ["Multi-Camera Array", "Optical Zoom", "4K Video", "Night Mode AI"],
+    business: ["Security Chip", "5G Ready", "IP68 Rated", "Long Updates"],
+    normal: ["Smooth AMOLED", "Fast Charging", "Stereo Sound", "Clean UI"],
+  };
+
+  // ── Main Logic ────────────────────────────────────────────────────
+  function getRecommendation() {
+    const btn = document.getElementById('cta-btn');
+    const btnText = document.getElementById('btn-text');
+    const btnArrow = document.getElementById('btn-arrow');
+    const btnSpinner = document.getElementById('btn-spinner');
+
+    // Loading state
+    btn.disabled = true;
+    btnText.textContent = 'Analyzing your preferences...';
+    btnArrow.style.display = 'none';
+    btnSpinner.style.display = 'block';
+
+    setTimeout(() => {
+      // Reset button
+      btn.disabled = false;
+      btnText.textContent = 'Get Recommendation';
+      btnArrow.style.display = 'block';
+      btnSpinner.style.display = 'none';
+
+      // Get data
+      const usage = selections.usage;
+      const budget = selections.budget;
+      const data = DB[usage]?.[budget];
+
+      if (!data) return;
+
+      // Populate card
+      document.getElementById('rec-icon').textContent = data.icon;
+      document.getElementById('rec-title').textContent = data.title;
+
+      // Build personalized subtitle
+      const sub = `${data.sub} Optimized for ${selections.storage.toUpperCase()} storage, ${selections.screen} screen, and ${selections.battery === 'long' ? 'long-lasting' : 'standard'} battery — with ${selections.camera === 'best' ? 'top-tier' : selections.camera} camera quality.`;
+      document.getElementById('rec-subtitle').textContent = sub;
+
+      // Features
+      const features = FEATURES_MAP[usage] || FEATURES_MAP.normal;
+      const featureIcons = [
+        '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="8" height="8" rx="1"/><rect x="14" y="2" width="8" height="8" rx="1"/><rect x="2" y="14" width="8" height="8" rx="1"/><rect x="14" y="14" width="8" height="8" rx="1"/></svg>',
+        '<svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
+        '<svg viewBox="0 0 24 24"><rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2"/></svg>',
+        '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>',
+      ];
+      const featGrid = document.getElementById('features-grid');
+      featGrid.innerHTML = '';
+      features.forEach((f, i) => {
+        const chip = document.createElement('div');
+        chip.className = 'feature-chip';
+        chip.style.animationDelay = (i * 0.08 + 0.2) + 's';
+        chip.innerHTML = featureIcons[i] + f;
+        featGrid.appendChild(chip);
+      });
+
+      // Models
+      const modelsList = document.getElementById('models-list');
+      modelsList.innerHTML = '';
+      data.models.forEach((m, i) => {
+        const row = document.createElement('div');
+        row.className = 'model-row';
+        row.style.animationDelay = (i * 0.1 + 0.3) + 's';
+        row.innerHTML = `<svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg><div><div class="model-name">${m.name}</div><div class="model-price">${m.price}</div></div>`;
+        modelsList.appendChild(row);
+      });
+
+      // Shopping links
+      const query = encodeURIComponent(data.models[0].name + ' buy India');
+      document.getElementById('amazon-btn').href = `https://www.amazon.in/s?k=${query}`;
+      document.getElementById('flipkart-btn').href = `https://www.flipkart.com/search?q=${query}`;
+
+      // Show card
+      const recCard = document.getElementById('rec-card');
+      recCard.classList.add('visible');
+      recCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 1800);
+  }
+</script>
+</body>
+</html>
